@@ -79,6 +79,7 @@ def request_otp(email, purpose):
         recipient_list=[email],
     )
     logger.info("OTP sent to %s for %s", email, purpose)
+    return code
 
 
 def _invalid_code():

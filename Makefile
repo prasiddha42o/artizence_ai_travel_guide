@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate seed test test-django test-ai shell
+.PHONY: up down logs migrate seed test test-django test-ai postman shell
 
 up:
 	docker compose up -d --build
@@ -22,6 +22,10 @@ test-django:
 
 test-ai:
 	docker compose run --rm --no-deps ai_service pytest
+
+postman:
+	npx --yes newman run postman/AI_Travel_Guide.postman_collection.json \
+		-e postman/local.postman_environment.json --working-dir postman
 
 shell:
 	docker compose exec django_api python manage.py shell

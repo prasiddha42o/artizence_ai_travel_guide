@@ -1,0 +1,959 @@
+{
+  "info": {
+    "name": "AI Travel Guide API",
+    "description": "Public API (Django, /api/v1). Run the folders in order: each request saves the ids and tokens the next ones need. Works with AI_MODE=mock and PAYMENTS_MODE=mock.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/health",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Request OTP (signup)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// A fresh email per run, so the collection can be re-run without hitting signup or rate limits.",
+                  "pm.collectionVariables.set(\"email\", `traveller_${Date.now()}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 202\", () => pm.response.to.have.status(202));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"debug_code returned (local console email only)\", () => pm.expect(body.debug_code).to.match(/^\\d{6}$/));",
+                  "pm.collectionVariables.set(\"otp_code\", body.debug_code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/otp/request",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"purpose\": \"signup\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Sends a 6 digit code by email. With DJANGO_DEBUG=1 and the console email backend the code is also returned as debug_code."
+          }
+        },
+        {
+          "name": "Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"tokens returned\", () => {",
+                  "    pm.expect(body.access).to.be.a(\"string\");",
+                  "    pm.expect(body.refresh).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"access_token\", body.access);",
+                  "pm.collectionVariables.set(\"refresh_token\", body.refresh);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/otp/verify",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"purpose\": \"signup\",\n  \"code\": \"{{otp_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Refresh token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"new access token\", () => pm.expect(body.access).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"access_token\", body.access);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/token/refresh",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"email matches\", () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get(\"email\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/me"
+          }
+        },
+        {
+          "name": "Update profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"profile updated\", () => {",
+                  "    pm.expect(body.full_name).to.eql(\"Asha Traveller\");",
+                  "    pm.expect(body.units).to.eql(\"metric\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Asha Traveller\",\n  \"language\": \"en\",\n  \"units\": \"metric\",\n  \"notifications_on\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Identify",
+      "item": [
+        {
+          "name": "Identify landmark",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"matched with place details\", () => {",
+                  "    pm.expect(body.status).to.eql(\"matched\");",
+                  "    pm.expect(body.place.name).to.be.a(\"string\");",
+                  "    pm.expect(body.place.lat).to.be.a(\"number\");",
+                  "    pm.expect(body.place.lng).to.be.a(\"number\");",
+                  "    pm.expect(body.place.history).to.not.be.empty;",
+                  "    pm.expect(body.place.facts.length).to.be.within(4, 5);",
+                  "});",
+                  "pm.collectionVariables.set(\"identification_id\", body.id);",
+                  "pm.collectionVariables.set(\"place_id\", body.place.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/identify",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "fixtures/landmark.jpg"
+                }
+              ]
+            },
+            "description": "In AI_MODE=mock any normal photo is identified as Swayambhunath."
+          }
+        },
+        {
+          "name": "Get place",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"full details\", () => {",
+                  "    pm.expect(body.id).to.eql(Number(pm.collectionVariables.get(\"place_id\")));",
+                  "    [\"history\", \"architecture\", \"significance\", \"visitor_info\"].forEach(k => pm.expect(body[k]).to.not.be.empty);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/places/{{place_id}}"
+          }
+        },
+        {
+          "name": "Identify low-confidence photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"needs confirmation with candidates\", () => {",
+                  "    pm.expect(body.status).to.eql(\"needs_confirm\");",
+                  "    pm.expect(body.place).to.be.null;",
+                  "    pm.expect(body.candidates.length).to.be.within(1, 3);",
+                  "});",
+                  "pm.collectionVariables.set(\"confirm_identification_id\", body.id);",
+                  "pm.collectionVariables.set(\"candidate_place_id\", body.candidates[body.candidates.length - 1].google_place_id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/identify",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "fixtures/dark.jpg"
+                }
+              ]
+            },
+            "description": "In AI_MODE=mock a very dark photo gets low confidence, so the app shows candidates."
+          }
+        },
+        {
+          "name": "Confirm candidate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"now matched to the chosen place\", () => {",
+                  "    pm.expect(body.status).to.eql(\"matched\");",
+                  "    pm.expect(body.place.google_place_id).to.eql(pm.collectionVariables.get(\"candidate_place_id\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/identify/{{confirm_identification_id}}/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"google_place_id\": \"{{candidate_place_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "History",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"both scans listed\", () => pm.expect(body.count).to.eql(2));",
+                  "pm.test(\"contains first identification\", () => {",
+                  "    const ids = body.results.map(r => r.id);",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"identification_id\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Create chat session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"session for the place\", () => pm.expect(body.place.id).to.eql(Number(pm.collectionVariables.get(\"place_id\"))));",
+                  "pm.collectionVariables.set(\"session_id\", body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/chat/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"place_id\": \"{{place_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Send message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"question and answer stored\", () => {",
+                  "    pm.expect(body.user_message.role).to.eql(\"user\");",
+                  "    pm.expect(body.assistant_message.role).to.eql(\"assistant\");",
+                  "    pm.expect(body.assistant_message.content).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/chat/sessions/{{session_id}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"What is the best time of day to visit?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List messages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"two messages in order\", () => {",
+                  "    pm.expect(body.count).to.eql(2);",
+                  "    pm.expect(body.results.map(m => m.role)).to.eql([\"user\", \"assistant\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/chat/sessions/{{session_id}}/messages"
+          }
+        },
+        {
+          "name": "List chat sessions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"one session\", () => pm.expect(pm.response.json().count).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/chat/sessions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Billing",
+      "item": [
+        {
+          "name": "List plans",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const plans = pm.response.json();",
+                  "const pro = plans.find(p => p.name === \"pro\");",
+                  "pm.test(\"free and pro plans\", () => {",
+                  "    pm.expect(plans.map(p => p.name)).to.include(\"free\");",
+                  "    pm.expect(pro).to.be.an(\"object\");",
+                  "});",
+                  "pm.collectionVariables.set(\"pro_plan_id\", pro.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/plans",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "My subscription (free)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"free plan with usage\", () => {",
+                  "    pm.expect(body.plan.name).to.eql(\"free\");",
+                  "    pm.expect(body.usage.scans_today).to.eql(2);",
+                  "    pm.expect(body.usage.chats_today).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/subscriptions/me"
+          }
+        },
+        {
+          "name": "Checkout pro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"checkout url and reference\", () => {",
+                  "    pm.expect(body.checkout_url).to.be.a(\"string\");",
+                  "    pm.expect(body.provider_ref).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"provider_ref\", body.provider_ref);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/subscriptions/checkout",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plan_id\": \"{{pro_plan_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "PAYMENTS_MODE=mock returns a fake checkout URL. PAYMENTS_MODE=stripe returns a Stripe test checkout URL."
+          }
+        },
+        {
+          "name": "Payment webhook (mock, signed)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cryptoJs = require(\"crypto-js\");",
+                  "// Simulates the gateway callback. Signature = HMAC-SHA256(raw body, PAYMENTS_WEBHOOK_SECRET).",
+                  "const body = JSON.stringify({",
+                  "    id: `evt_postman_${Date.now()}`,",
+                  "    type: \"checkout.session.completed\",",
+                  "    data: { object: { id: pm.collectionVariables.get(\"provider_ref\") } }",
+                  "});",
+                  "const secret = pm.environment.get(\"webhook_secret\");",
+                  "pm.collectionVariables.set(\"webhook_body\", body);",
+                  "pm.collectionVariables.set(\"webhook_signature\", cryptoJs.HmacSHA256(body, secret).toString(cryptoJs.enc.Hex));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"subscription activated\", () => pm.expect(pm.response.json().status).to.eql(\"activated\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Mock-Signature",
+                "value": "{{webhook_signature}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/payments/webhook",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Only for PAYMENTS_MODE=mock. With Stripe, use `stripe listen --forward-to localhost:8000/api/v1/payments/webhook`."
+          }
+        },
+        {
+          "name": "Payment webhook replay (idempotent)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"not applied twice\", () => pm.expect(pm.response.json().status).to.eql(\"already_processed\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Mock-Signature",
+                "value": "{{webhook_signature}}"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/payments/webhook",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "My subscription (pro)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"pro plan active\", () => {",
+                  "    pm.expect(body.plan.name).to.eql(\"pro\");",
+                  "    pm.expect(body.subscription.status).to.eql(\"active\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/subscriptions/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "Profile without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"error shape\", () => {",
+                  "    const error = pm.response.json().error;",
+                  "    pm.expect(error.code).to.be.a(\"string\");",
+                  "    pm.expect(error.message).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/me",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Wrong OTP code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"otp_invalid\", () => pm.expect(pm.response.json().error.code).to.eql(\"otp_invalid\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/otp/verify",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"purpose\": \"login\",\n  \"code\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Unknown identification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"not_found\", () => pm.expect(pm.response.json().error.code).to.eql(\"not_found\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/identify/999999/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"google_place_id\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Bad webhook signature",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"invalid_signature\", () => pm.expect(pm.response.json().error.code).to.eql(\"invalid_signature\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Mock-Signature",
+                "value": "bad-signature"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/payments/webhook",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "otp_code",
+      "value": ""
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "refresh_token",
+      "value": ""
+    },
+    {
+      "key": "identification_id",
+      "value": ""
+    },
+    {
+      "key": "place_id",
+      "value": ""
+    },
+    {
+      "key": "confirm_identification_id",
+      "value": ""
+    },
+    {
+      "key": "candidate_place_id",
+      "value": ""
+    },
+    {
+      "key": "session_id",
+      "value": ""
+    },
+    {
+      "key": "pro_plan_id",
+      "value": ""
+    },
+    {
+      "key": "provider_ref",
+      "value": ""
+    },
+    {
+      "key": "webhook_body",
+      "value": ""
+    },
+    {
+      "key": "webhook_signature",
+      "value": ""
+    }
+  ]
+}

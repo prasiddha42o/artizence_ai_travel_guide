@@ -127,6 +127,8 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@travelguide.local")
+# Local development only: also return the OTP in the API response so Postman runs need no copying.
+OTP_CODE_IN_RESPONSE = DEBUG and EMAIL_BACKEND.endswith("console.EmailBackend")
 
 AI_SERVICE_URL = env("AI_SERVICE_URL", "http://localhost:8001")
 AI_SERVICE_KEY = env("AI_SERVICE_KEY", "")

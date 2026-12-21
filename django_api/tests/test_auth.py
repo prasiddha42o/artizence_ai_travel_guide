@@ -154,3 +154,17 @@ def test_me_patch_updates_profile_but_not_email(auth_api, user):
     assert body["full_name"] == "Asha"
     assert body["units"] == "imperial"
     assert body["email"] == user.email
+
+
+def test_code_is_not_returned_in_response_by_default(api):
+    response = request_code(api)
+
+    assert "debug_code" not in response.json()
+
+
+def test_code_returned_in_response_for_local_console_email(api, settings):
+    settings.OTP_CODE_IN_RESPONSE = True
+
+    response = request_code(api)
+
+    assert response.json()["debug_code"] == sent_code()

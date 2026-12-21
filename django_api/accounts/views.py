@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -16,8 +17,11 @@ class OtpRequestView(APIView):
     def post(self, request):
         serializer = OtpRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        request_otp(**serializer.validated_data)
-        return Response({"detail": "Verification code sent."}, status=status.HTTP_202_ACCEPTED)
+        code = request_otp(**serializer.validated_data)
+        body = {"detail": "Verification code sent."}
+        if settings.OTP_CODE_IN_RESPONSE:
+            body["debug_code"] = code
+        return Response(body, status=status.HTTP_202_ACCEPTED)
 
 
 class OtpVerifyView(APIView):

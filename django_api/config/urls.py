@@ -7,6 +7,7 @@ api_v1 = [
     path("", include("core.urls")),
     path("", include("accounts.urls")),
     path("", include("places.urls")),
+    path("", include("chat.urls")),
 ]
 
 urlpatterns = [

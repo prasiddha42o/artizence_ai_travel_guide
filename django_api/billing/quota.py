@@ -39,3 +39,23 @@ def check_scan_quota(user):
             f"Daily scan limit of {plan.daily_scan_limit} reached on the {plan.name} plan.",
             status.HTTP_429_TOO_MANY_REQUESTS,
         )
+
+
+def chats_today(user):
+    from chat.models import ChatMessage
+
+    return ChatMessage.objects.filter(
+        session__user=user,
+        role=ChatMessage.Role.USER,
+        created_at__gte=start_of_today(),
+    ).count()
+
+
+def check_chat_quota(user):
+    plan = current_plan(user)
+    if chats_today(user) >= plan.chat_limit:
+        raise ApiError(
+            "quota_exceeded",
+            f"Daily chat limit of {plan.chat_limit} messages reached on the {plan.name} plan.",
+            status.HTTP_429_TOO_MANY_REQUESTS,
+        )

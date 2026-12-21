@@ -13,7 +13,7 @@ def env_bool(name, default=False):
     return env(name, "1" if default else "0").lower() in ("1", "true", "yes")
 
 
-SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-secret-key")
+SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-insecure-secret-key-change-me-0123456789")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
 

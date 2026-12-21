@@ -20,6 +20,8 @@ def error_body(code, message):
 def _first_message(detail):
     if isinstance(detail, list) and detail:
         return _first_message(detail[0])
+    if isinstance(detail, dict) and "detail" in detail:
+        return str(detail["detail"])
     if isinstance(detail, dict) and detail:
         field, value = next(iter(detail.items()))
         message = _first_message(value)

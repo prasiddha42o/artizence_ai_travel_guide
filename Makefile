@@ -18,10 +18,10 @@ seed:
 test: test-django test-ai
 
 test-django:
-	docker compose run --rm --no-deps django_api pytest
+	docker compose run --rm --build --no-deps django_api pytest
 
 test-ai:
-	docker compose run --rm --no-deps ai_service pytest
+	docker compose run --rm --build --no-deps ai_service pytest
 
 postman:
 	npx --yes newman run postman/AI_Travel_Guide.postman_collection.json \

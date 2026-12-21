@@ -14,3 +14,4 @@ AI_SERVICE_URL = "http://ai-service.test"
 AI_SERVICE_KEY = "test-key"
 PAYMENTS_MODE = "mock"
 PAYMENTS_WEBHOOK_SECRET = "test-webhook-secret"
+OTP_CODE_IN_RESPONSE = False
